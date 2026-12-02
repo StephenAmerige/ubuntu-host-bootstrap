@@ -20,7 +20,7 @@ zsh -f -c '
       source "$Module" || exit 1
    done
    local Name Target
-   for Name in "${(k)_HelpAliases}"; do
+   for Name in ${(ok)_HelpAliases}; do
       Target=${_HelpAliases[$Name]}
       if ! whence ":help:$Target" >/dev/null 2>&1; then
          print -u2 -r -- "Broken help alias: $Name -> $Target"
