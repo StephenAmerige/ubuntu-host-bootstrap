@@ -50,6 +50,13 @@ function :help:tags
       "Associate %Bname%b with the specified directory."
    print
 
+   :help-command "addtag name directory"
+   :help-wrap-indent 6 \
+      "Lower-level tag-definition command used by %Btag%b. Prefer %Btag%b" \
+      "for interactive use; both create a current-shell named directory" \
+      "and store its definition persistently."
+   print
+
    print -P -- "%BExamples%b"
    print
 
@@ -112,7 +119,12 @@ function :help:tags
 
    :help-command "rmtag name"
    :help-wrap-indent 6 \
-      "Remove the named tag."
+      "Remove %Bname%b from the current shell and delete its persistent" \
+      "definition from %B\$HOME/.zshrc.d/a0-tags.zsh%b. Other tag names" \
+      "are preserved; an unknown name can be removed harmlessly."
+   print
+
+   :help-example "rmtag src"
    print
 
    print -P -- "%BPersistence%b"

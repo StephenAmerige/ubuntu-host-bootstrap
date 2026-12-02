@@ -111,7 +111,12 @@ Run `help` for a brief introduction, **the installed Zsh configuration
 version**, and the safe release commands (`zupdate` checks; `zupdate -y`
 installs). It reads the local version marker; it does not contact GitHub or
 check whether a newer release exists. Use `help -l` to list currently
-available topics. More detailed topics include:
+available topics **with their command-name aliases**. In addition to canonical
+help topics such as `help tags`, you can enter a user-facing command name:
+`help rmtag` and `help addtag` resolve to the same tags documentation,
+while `help vstart` resolves to `help python`. A dedicated help topic,
+if one is added later, always takes precedence. Aliases resolve only one
+level; they do not form chains. More detailed topics include:
 
 | Command | Content |
 | --- | --- |
@@ -128,7 +133,12 @@ available topics. More detailed topics include:
 | `help ztag` | Create and push guarded semantic-version Git tags |
 
 Each help topic is automatically discovered from a `:help:<topic>`
-function, so no central topic registry is needed.
+function. The `_HelpAliases` associative array in
+`.zshrc.d/00-help.zsh` maps public command names to those existing topics;
+it does not reference files directly. `help -l` lists only installed topics
+and their applicable command aliases. When adding an alias, ensure its
+destination has an existing canonical help function. Internal helpers such
+as `:Z:align` are intentionally not included as public commands.
 
 ## Text alignment and sorted directory tags
 
