@@ -105,3 +105,171 @@ function :Z:align
          }
       }'
 }
+
+########################################################################
+# :Z:nocom:filter <first-prefix> <second-prefix> <file-or->
+#
+# Inspection-only, line-oriented filtering. Compare comment prefixes
+# literally after leading whitespace and keep the rest of each line.
+# Environment variables avoid awk -v interpreting backslash escapes.
+########################################################################
+
+function :Z:nocom:filter
+{
+   emulate -L zsh
+
+   local First=$1 Second=$2 Input=$3
+
+   command env LC_ALL=C NOCOM_FIRST="$First" NOCOM_SECOND="$Second" awk '
+      BEGIN {
+         first = ENVIRON["NOCOM_FIRST"]
+         second = ENVIRON["NOCOM_SECOND"]
+      }
+      /^[[:space:]]*$/ { next }
+      {
+         content = $0
+         sub(/^[[:space:]]*/, "", content)
+         if (first != "" && substr(content, 1, length(first)) == first) next
+         if (second != "" && substr(content, 1, length(second)) == second) next
+         print
+      }' "$Input"
+}
+
+
+########################################################################
+# nocom [-t TYPE|--type TYPE] [-p|--pager] [file|-]
+#
+# Remove empty and full-line comment lines from a viewing stream.
+# Detect syntax from supported file extensions or default to hash
+# comments for stdin; use -t to override type detection.
+#
+# This is NOT a parser or source rewriting tool: heredocs, multiline
+# strings, directives, and block comments may be misinterpreted.
+########################################################################
+
+function nocom
+{
+   emulate -L zsh
+   setopt pipefail
+
+   local Type='' File='-' Input='-'
+   local First='' Second=''
+   local -i Pager=0
+
+   while (( $# )); do
+      case $1 in
+      -t|--type)
+         if (( $# < 2 )); then
+            print -u2 -r -- 'nocom: missing type after -t/--type'
+            return 2
+         fi
+         Type=$2
+         shift 2
+         ;;
+      -t?*)
+         Type=${1#-t}
+         shift
+         ;;
+      --type=*)
+         Type=${1#*=}
+         shift
+         ;;
+      -p|--pager)
+         Pager=1
+         shift
+         ;;
+      -h|--help)
+         print -r -- 'Usage: nocom [-t TYPE|--type TYPE] [-p|--pager] [file|-]'
+         print -r -- 'See: help nocom'
+         return 0
+         ;;
+      --)
+         shift
+         break
+         ;;
+      -)
+         break
+         ;;
+      -*)
+         print -u2 -r -- "nocom: unknown option: $1"
+         return 2
+         ;;
+      *)
+         break
+         ;;
+      esac
+   done
+
+   if (( $# > 1 )); then
+      print -u2 -r -- 'Usage: nocom [-t TYPE|--type TYPE] [-p|--pager] [file|-]'
+      return 2
+   fi
+   (( $# == 0 )) || File=$1
+
+   if [[ $File == - ]]; then
+      if [[ -t 0 ]]; then
+         print -u2 -r -- 'nocom: provide a file or pipe input to stdin'
+         return 2
+      fi
+   else
+      if [[ ! -f $File || ! -r $File ]]; then
+         print -u2 -r -- "nocom: cannot read regular file: $File"
+         return 1
+      fi
+      # An absolute pathname avoids treating filenames beginning with '-'
+      # as options to awk.
+      Input=${File:A}
+   fi
+
+   if [[ -z $Type ]]; then
+      if [[ $File == - ]]; then
+         Type=hash
+      else
+         Type=${File:t:l}
+      fi
+   fi
+
+   case ${Type:l} in
+   hash|sh|bash|zsh|py|python|yaml|yml|toml|env|conf|\
+   *.sh|*.bash|*.zsh|*.py|*.yaml|*.yml|*.toml|*.env|*.conf|\
+   makefile|gnumakefile|dockerfile|.zshrc|.zshenv|.bashrc|\
+   .bash_profile|.gitignore|.dockerignore)
+      First='#'
+      ;;
+   js|jsx|ts|tsx|java|go|rs|c|h|cc|cpp|cxx|hpp|\
+   *.js|*.jsx|*.ts|*.tsx|*.java|*.go|*.rs|*.c|*.h|\
+   *.cc|*.cpp|*.cxx|*.hpp)
+      First='//'
+      ;;
+   sql|lua|*.sql|*.lua)
+      First='--'
+      ;;
+   ini|*.ini|.gitconfig)
+      First=';'
+      Second='#'
+      ;;
+   tex|*.tex)
+      First='%'
+      ;;
+   none|text|txt|json|md|markdown|*.txt|*.json|*.md)
+      # No supported full-line comment marker; still remove blanks.
+      ;;
+   *)
+      print -u2 -r -- "nocom: unknown format '$Type'; specify -t TYPE"
+      return 2
+      ;;
+   esac
+
+   if (( Pager )); then
+      if ! whence -p less >/dev/null 2>&1; then
+         print -u2 -r -- 'nocom: --pager requires less'
+         return 1
+      fi
+      # When a user exits less early, do not report the upstream SIGPIPE
+      # as a failure of an otherwise successful viewing operation.
+      unsetopt pipefail
+      :Z:nocom:filter "$First" "$Second" "$Input" | command less -FRX
+   else
+      :Z:nocom:filter "$First" "$Second" "$Input"
+   fi
+}

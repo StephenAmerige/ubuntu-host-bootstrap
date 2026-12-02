@@ -126,6 +126,7 @@ level; they do not form chains. More detailed topics include:
 | `help prompt` | Developer prompt, colors and layout |
 | `help timer` | Optional prompt timers |
 | `help tags` | Persistent directory tags |
+| `help nocom` | Filter blank and comment-only lines from files or stdin |
 | `help directories` | Directory stack navigation |
 | `help path` | PATH and MANPATH helpers |
 | `help title` | Terminal window/tab title |
@@ -139,6 +140,39 @@ it does not reference files directly. `help -l` lists only installed topics
 and their applicable command aliases. When adding an alias, ensure its
 destination has an existing canonical help function. Internal helpers such
 as `:Z:align` are intentionally not included as public commands.
+
+## Viewing files without comment-only lines
+
+`nocom` provides a **viewing-only** filter that removes blank lines and lines
+whose first non-whitespace characters are a recognized comment prefix.
+It preserves inline comments and the complete text of retained lines.
+
+```zsh
+nocom ~/.zshrc
+nocom script.py | less
+nocom -p script.py
+cat example.js | nocom -t js
+cat settings.ini | nocom --type=ini
+nocom -t none notes.unknown
+```
+
+For named files, `nocom` detects a supported extension or special filename:
+`#` for shell, Python, YAML, TOML, Makefiles, Dockerfiles, `.env`, and
+`.conf`; `//` for JS/TS, Java, Go, Rust, and C/C++; `--` for SQL and Lua;
+`;` or `#` for INI; and `%` for TeX. Plain text, Markdown, and JSON remove
+blank lines only. For stdin (including pipelines), the default is `#`;
+a pipeline does **not** convey the original file's extension. Use
+`-t TYPE` or `--type TYPE` to override that default. Unknown formats
+fail with a diagnostic rather than guessing. `-p` or `--pager` runs
+`less -FRX`; otherwise output goes to stdout and composes with other filters.
+`nocom --help` prints its usage; `help nocom` gives full interactive help.
+
+**Limitations:** This is intentionally **not a language parser**. It may
+remove apparent comments inside heredocs or multiline strings, and does not
+parse block comments such as `/* ... */` or `<!-- ... -->`. For hash-based
+formats it also hides `#!` shebangs, `#SBATCH`, `#PBS`, and similar directives.
+Use it solely to inspect the view, never to rewrite source or generate
+executable files. Consult the original when its semantics matter.
 
 ## Text alignment and sorted directory tags
 
