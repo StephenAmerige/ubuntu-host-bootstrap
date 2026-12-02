@@ -50,7 +50,6 @@ typeset -a zsh_OPTIONS=(
 setopt "${zsh_OPTIONS[@]}"
 unset zsh_OPTIONS
 
-unset zle_bracketed_paste
 zle_highlight=('paste:none')
 zstyle ':completion:*:*:cd:*' tag-order local-directories
 

@@ -130,6 +130,35 @@ available topics. More detailed topics include:
 Each help topic is automatically discovered from a `:help:<topic>`
 function, so no central topic registry is needed.
 
+## Text alignment and sorted directory tags
+
+`.zshrc.d/04-utils.zsh` introduces a shared utility named `:Z:align`.
+The `:Z:` prefix denotes an internal helper namespace; `tag`, `addtag`,
+and `rmtag` remain available under their existing names.
+
+`:Z:align` reads standard input and aligns text on a literal delimiter
+(default `|`). By default the delimiter is removed and replaced with
+spacing. Use `-k` or `--keep-delimiter` to retain it:
+
+```zsh
+printf 'a|one\nlong|two\n' | :Z:align
+printf 'a|one\nlong|two\n' | :Z:align --keep-delimiter
+printf 'name=path\nlongname=another\n' | :Z:align -d '=' -k
+```
+
+Both `-d VALUE` and `--delimiter VALUE` (or `--delimiter=VALUE`)
+are supported. Delimiters are literal strings, including punctuation;
+multiple occurrences are aligned as separate columns. Lines without a
+delimiter pass through unchanged. The helper uses `awk` and buffers its
+input to calculate column widths.
+
+Directory tags are now sorted by their stored command line whenever a
+tag is added or changed, and `tag` displays the saved names and paths in
+aligned columns. User tag definitions remain in
+`~/.zshrc.d/a0-tags.zsh` and are never shipped as active configuration
+in a release. The Zsh startup configuration also leaves bracketed paste
+enabled instead of explicitly unsetting `zle_bracketed_paste`.
+
 ## Semantic-version Git tagging
 
 The `ztag` utility works with **any Git repository and Git remote**, not

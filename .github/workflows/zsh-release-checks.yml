@@ -7,6 +7,7 @@ on:
       - 'scripts/build-zsh-release.sh'
       - 'tests/smoke-zsh-release.sh'
       - 'tests/smoke-ztag.sh'
+      - 'tests/smoke-zsh-utils.sh'
       - '.github/workflows/zsh-release-checks.yml'
 
 permissions:
