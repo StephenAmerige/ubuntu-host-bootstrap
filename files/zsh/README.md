@@ -243,11 +243,18 @@ Examples are in `.zshrc.d/examples/`:
 
 `session` requires `_SessionAccount` and `_SessionShell`; `_SessionPartition`
 and `_SessionQOS` are optional. It requires an installed Slurm `srun`.
-Set `typeset -g _SessionQOS=short` in `~/.zshrc.d/ff-user.zsh` on sites
-that require this QoS for interactive CPU jobs (for example, Hazel).
-If unset or empty, no explicit `--qos` is passed. Choose a QoS compatible
-with the site's partition, account, and resource/time limits; Slurm
-validates the request. The child Zsh starts
+For example, Hazel requires the following partition and QoS for interactive
+CPU jobs. Set both in `~/.zshrc.d/ff-user.zsh` alongside the appropriate
+account and shell settings:
+
+```zsh
+typeset -g _SessionPartition=compute_partners
+typeset -g _SessionQOS=short
+```
+
+If `_SessionQOS` is unset or empty, no explicit `--qos` is passed. Choose a
+QoS compatible with the site's partition, account, and resource/time
+limits; Slurm validates the request. The child Zsh starts
 interactively with `-i` by default, allowing normal host initialization
 without starting a login shell.
 
