@@ -262,8 +262,10 @@ function :help:zsh
 
    :help-wrap-indent 3 \
       "The service requires %B_SessionAccount%b and %B_SessionShell%b." \
-      "Optional %B_SessionPartition%b selects a partition. Configure" \
-      "them in %B\$HOME/.zshrc.d/ff-user.zsh%b; the child shell" \
+      "Optional %B_SessionPartition%b selects a partition. Optional" \
+      "%B_SessionDisableGlobalRcs=yes%b skips subsequent global Zsh startup" \
+      "files; the default is normal interactive startup. Configure these" \
+      "in %B\$HOME/.zshrc.d/ff-user.zsh%b; the child shell" \
       "automatically uses the Slurm timer."
    print
 
