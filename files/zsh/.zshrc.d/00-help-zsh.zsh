@@ -64,7 +64,7 @@ function :help:zsh
 
    :help-command "help session"
    :help-wrap-indent 6 \
-      "Explain Slurm sessions, profiles, and account/partition configuration."
+      "Explain Slurm sessions, profiles, and account/partition/QoS configuration."
    print
 
    :help-command "help python"
@@ -262,7 +262,9 @@ function :help:zsh
 
    :help-wrap-indent 3 \
       "The service requires %B_SessionAccount%b and %B_SessionShell%b." \
-      "Optional %B_SessionPartition%b selects a partition. Optional" \
+      "Optional %B_SessionPartition%b selects a partition and" \
+      "%B_SessionQOS%b requests a site-specific Quality of Service (QoS)." \
+      "If unset or empty, no explicit QoS is requested. Optional" \
       "%B_SessionDisableGlobalRcs=yes%b skips subsequent global Zsh startup" \
       "files; the default is normal interactive startup. Configure these" \
       "in %B\$HOME/.zshrc.d/ff-user.zsh%b; the child shell" \
