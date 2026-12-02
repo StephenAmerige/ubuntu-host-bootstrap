@@ -18,6 +18,12 @@ Options:
    -t, --time <time>    Override session time
    -h, --help           Show this help
 
+Configuration:
+   _SessionDisableGlobalRcs=no   Use normal interactive Zsh startup (default)
+   _SessionDisableGlobalRcs=yes  Skip subsequent global Zsh startup files
+   Set in ~/.zshrc.d/ff-user.zsh only when needed.
+   See: help session
+
 Time:
    5        05:00:00
    5:30     05:30:00
@@ -100,6 +106,14 @@ EOF
       return 2
    fi
 
+   case "${_SessionDisableGlobalRcs:-no}" in
+   yes|no) ;;
+   *)
+      print -u2 -- "session: _SessionDisableGlobalRcs must be yes or no"
+      return 2
+      ;;
+   esac
+
    if ! whence -p srun >/dev/null 2>&1; then
       print -u2 -- "session: srun is not available"
       return 2
@@ -176,8 +190,15 @@ EOF
       )
    fi
 
+   # Preserve host initialization by default (including Lmod).
+   # Allow an explicit site-specific workaround for incompatible global RCs.
+   local -a ShellOptions=(-i)
+   if [[ ${_SessionDisableGlobalRcs:-no} == yes ]]; then
+      ShellOptions+=(-d)
+   fi
+
    echo srun "${SRunOptions[@]}"
-   srun "${SRunOptions[@]}" env ZSH_TIMER=slurm "$_SessionShell" -di
+   srun "${SRunOptions[@]}" env ZSH_TIMER=slurm "$_SessionShell" "${ShellOptions[@]}"
 }
 
 alias session=':session'
