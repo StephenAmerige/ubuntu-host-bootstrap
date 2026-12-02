@@ -124,7 +124,6 @@ function :help:session
 
    :help-example "typeset -g _SessionAccount=my_project"
    :help-example "typeset -g _SessionPartition=development"
-   :help-example "typeset -g _SessionQOS=short"
    :help-example "typeset -g _SessionShell=/usr/bin/zsh"
    :help-example "typeset -g _SessionDisableGlobalRcs=no"
    print
@@ -139,9 +138,14 @@ function :help:session
       "%B_SessionQOS%b, when nonempty, adds %B--qos%b. Leave it unset or" \
       "empty to omit the option and let Slurm use its configured default." \
       "Some sites require an explicit QoS for interactive jobs; for example," \
-      "Hazel requires %Bshort%b for CPU jobs. Select a QoS and partition" \
-      "appropriate for your account, and observe the site's resource and" \
-      "time limits. Slurm validates the requested QoS."
+      "Hazel requires the following partition and QoS for interactive CPU" \
+      "jobs. Use the appropriate account and shell settings as well, and" \
+      "observe the site's resource and time limits. Slurm validates the" \
+      "requested partition and QoS."
+   print
+
+   :help-example "typeset -g _SessionPartition=compute_partners"
+   :help-example "typeset -g _SessionQOS=short"
    print
 
    :help-wrap-indent 3 \
