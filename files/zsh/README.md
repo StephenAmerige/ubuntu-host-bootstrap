@@ -242,7 +242,12 @@ Examples are in `.zshrc.d/examples/`:
 - `a0-tags.zsh` — persistent directory tags managed by `tag`/`rmtag`.
 
 `session` requires `_SessionAccount` and `_SessionShell`; `_SessionPartition`
-is optional. It requires an installed Slurm `srun`. The child Zsh starts
+and `_SessionQOS` are optional. It requires an installed Slurm `srun`.
+Set `typeset -g _SessionQOS=short` in `~/.zshrc.d/ff-user.zsh` on sites
+that require this QoS for interactive CPU jobs (for example, Hazel).
+If unset or empty, no explicit `--qos` is passed. Choose a QoS compatible
+with the site's partition, account, and resource/time limits; Slurm
+validates the request. The child Zsh starts
 interactively with `-i` by default, allowing normal host initialization
 without starting a login shell.
 
