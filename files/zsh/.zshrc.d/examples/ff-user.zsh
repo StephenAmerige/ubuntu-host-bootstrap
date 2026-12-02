@@ -32,6 +32,13 @@ pgap on &>/dev/null
 # _SessionAccount specifies the Slurm account/project used for the
 # allocation.
 #
+# _SessionPartition optionally selects the Slurm partition.
+#
+# _SessionDisableGlobalRcs defaults to no (normal interactive Zsh startup).
+# Set to yes only on systems with incompatible global Zsh startup files.
+# This skips subsequent global RC files, not personal startup files, and
+# may prevent site initialization such as the module shell function.
+#
 # _SessionShell specifies the shell executable started on the allocated
 # compute node.
 #
@@ -44,6 +51,7 @@ pgap on &>/dev/null
 #    typeset -g _SessionAccount=my_project
 #    typeset -g _SessionPartition=development
 #    typeset -g _SessionShell=/usr/bin/zsh
+#    typeset -g _SessionDisableGlobalRcs=no
 #
 ########################################################################
 

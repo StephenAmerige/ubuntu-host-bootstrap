@@ -124,6 +124,7 @@ function :help:session
    :help-example "typeset -g _SessionAccount=my_project"
    :help-example "typeset -g _SessionPartition=development"
    :help-example "typeset -g _SessionShell=/usr/bin/zsh"
+   :help-example "typeset -g _SessionDisableGlobalRcs=no"
    print
 
    :help-wrap-indent 3 \
@@ -136,6 +137,21 @@ function :help:session
       "%B_SessionShell%b specifies the executable shell started on the allocated" \
       "compute node. This is useful on systems where the preferred zsh is not" \
        "the user's login shell or is installed at a site-specific pathname."
+   print
+
+   :help-wrap-indent 3 \
+      "Optional %B_SessionDisableGlobalRcs%b accepts yes or no. Unset or" \
+      "empty is equivalent to no. By default, the shell starts with %B-i%b," \
+      "allowing normal site and personal initialization without making it" \
+      "a login shell."
+   print
+
+   :help-wrap-indent 3 \
+      "Set %B_SessionDisableGlobalRcs=yes%b only when a host has incompatible" \
+      "global startup files. This adds %B-d%b to disable GLOBAL_RCS; the" \
+      "system zshenv and personal startup files are still read normally." \
+      "Site-provided functions such as %Bmodule%b may be missing and require" \
+      "separate site-specific initialization."
    print
 
    :help-wrap-indent 3 \

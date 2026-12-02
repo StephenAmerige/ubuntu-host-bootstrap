@@ -242,8 +242,18 @@ Examples are in `.zshrc.d/examples/`:
 - `a0-tags.zsh` — persistent directory tags managed by `tag`/`rmtag`.
 
 `session` requires `_SessionAccount` and `_SessionShell`; `_SessionPartition`
-is optional. It requires an installed Slurm `srun`. Python environment
-activation requires existing Python venv/Conda installations; these
+is optional. It requires an installed Slurm `srun`. The child Zsh starts
+interactively with `-i` by default, allowing normal host initialization
+without starting a login shell.
+
+If a host has incompatible global Zsh startup files, set
+`typeset -g _SessionDisableGlobalRcs=yes` in `~/.zshrc.d/ff-user.zsh`.
+This adds `-d` (disables `GLOBAL_RCS`); the system `zshenv` and personal
+startup files are still read normally, but site-provided functions such as
+`module` may require separate initialization. Unset, empty, or `no` keeps
+normal startup. Other values are rejected. See `help session` for details.
+
+Python environment activation requires existing Python venv/Conda installations; these
 utilities do not create environments or modify Slurm cluster settings.
 
 Source: https://github.com/StephenAmerige/ubuntu-host-bootstrap/tree/main/files/zsh/
