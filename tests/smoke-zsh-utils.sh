@@ -174,13 +174,15 @@ PATH="$Temp/bin:$PATH" SESSION_CAPTURE="$Temp/session-args" zsh -f -c '
       done
    done
 
+   # Hazel-style CPU request; also verify compatibility with restricted startup.
+   _SessionPartition=compute_partners
    _SessionQOS=short
    _SessionDisableGlobalRcs=yes
    :session s -t 1 >/dev/null || exit 1
    Expected=(
       --pty --account=test_project --nodes=1 --ntasks=1
       --cpus-per-task=2 --mem=4G --time=01:00:00
-      --qos=short env ZSH_TIMER=slurm "$_SessionShell" -i -d
+      --partition=compute_partners --qos=short env ZSH_TIMER=slurm "$_SessionShell" -i -d
    )
    [[ $(<"$SESSION_CAPTURE") == "$(print -rl -- "${Expected[@]}")" ]] || exit 1
 
