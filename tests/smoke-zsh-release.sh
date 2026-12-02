@@ -61,6 +61,7 @@ if zsh -f -c 'source "$1"; source "$2"; help update' \
    exit 1
 fi
 bash "$RepoRoot/tests/smoke-ztag.sh"
+bash "$RepoRoot/tests/smoke-zsh-utils.sh"
 
 export HOME="$Temp/home"
 export MOCK_ASSET_DIR="$Temp/assets"

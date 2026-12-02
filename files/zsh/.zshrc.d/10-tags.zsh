@@ -1,7 +1,7 @@
 # addtag <name> <dir>  - sets tag <name> to <dir> and updates $HOME/.zshrc.d/a0-tags.zsh
 addtag()
 {
-   WriteTag=true
+   local WriteTag=true
    if [[ $1 = -s ]]; then
       WriteTag=false
       shift
@@ -14,6 +14,7 @@ addtag()
          sed -i "/^tag $1 /d" "$HOME/.zshrc.d/a0-tags.zsh"
       fi
       echo "tag -s $1 $2" >> "$HOME/.zshrc.d/a0-tags.zsh"
+      LC_ALL=C command sort -o "$HOME/.zshrc.d/a0-tags.zsh" -- "$HOME/.zshrc.d/a0-tags.zsh"
    fi
 }
 
@@ -22,7 +23,7 @@ addtag()
 # tag               - show all tags
 tag()
 {
-   TagOption=
+   local TagOption=
    if [[ $1 = -s ]]; then
       TagOption="-s"
       shift
@@ -32,7 +33,10 @@ tag()
          mkdir -p "$HOME"/.zshrc.d
          touch "$HOME"/.zshrc.d/a0-tags.zsh
       fi
-      cat "$HOME"/.zshrc.d/a0-tags.zsh | expand -20;;
+      # Keep names and paths aligned; the separator is display-only.
+      command sed -E \
+         -e 's/^[[:space:]]*tag[[:space:]]+-s[[:space:]]+//' \
+         -e 's/[[:space:]]+/=/' "$HOME/.zshrc.d/a0-tags.zsh" | :Z:align -d '=';;
    1) addtag $TagOption "$1" "$PWD";;
    2) addtag $TagOption "$1" "$2";;
    esac

@@ -92,6 +92,8 @@ function :help:tags
    :help-wrap-indent 6 \
       "Show all persistent directory tags stored in" \
       "%B\$HOME/.zshrc.d/a0-tags.zsh%b."
+   :help-wrap-indent 6 \
+      "Tags are listed alphabetically with aligned names and directories."
    print
 
    print -P -- "%BChanging a tag%b"

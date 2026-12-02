@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Verify Zsh text alignment, sorted directory tags, and bracketed paste.
+set -euo pipefail
+
+RepoRoot=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
+Utils="$RepoRoot/files/zsh/.zshrc.d/04-utils.zsh"
+Tags="$RepoRoot/files/zsh/.zshrc.d/10-tags.zsh"
+Zshrc="$RepoRoot/files/zsh/.zshrc"
+Temp=$(mktemp -d)
+trap 'rm -rf -- "$Temp"' EXIT
+
+command -v zsh >/dev/null || { echo 'zsh is required' >&2; exit 1; }
+for Source in "$Utils" "$Tags" "$Zshrc"; do
+   zsh -n "$Source"
+done
+if grep -Fxq 'unset zle_bracketed_paste' "$Zshrc"; then
+   echo 'bracketed paste must not be explicitly unset' >&2
+   exit 1
+fi
+
+align() {
+   zsh -f -c 'source "$1"; shift; :Z:align "$@"' zsh-align "$Utils" "$@"
+}
+
+Input=$'a|one\nlong|two\nunchanged'
+Expected=$'a     one\nlong  two\nunchanged'
+[[ $(printf '%s\n' "$Input" | align) == "$Expected" ]] || {
+   echo 'default delimiter-removing alignment failed' >&2; exit 1;
+}
+
+Expected=$'a    | one\nlong | two\nunchanged'
+[[ $(printf '%s\n' "$Input" | align -k) == "$Expected" ]] || {
+   echo 'preserved-delimiter alignment failed' >&2; exit 1;
+}
+[[ $(printf '%s\n' "$Input" | align --keep-delimiter) == "$Expected" ]] || {
+   echo 'long preserve option failed' >&2; exit 1;
+}
+
+# Dot is regex syntax, but the delimiter must be treated literally.
+Expected=$'a    . one\nlong . two'
+[[ $(printf 'a.one\nlong.two\n' | align --delimiter='.' -k) == "$Expected" ]] || {
+   echo 'literal punctuation delimiter failed' >&2; exit 1;
+}
+Expected=$'a    :: b :: c\nlong :: x :: z'
+[[ $(printf 'a::b::c\nlong::x::z\n' | align -d:: --keep-delimiter) == "$Expected" ]] || {
+   echo 'multiple literal delimiters failed' >&2; exit 1;
+}
+
+if printf 'a|b\n' | align -d '' >/dev/null 2>&1; then
+   echo 'empty delimiter unexpectedly accepted' >&2; exit 1;
+fi
+if printf 'a|b\n' | align --unknown >/dev/null 2>&1; then
+   echo 'unknown option unexpectedly accepted' >&2; exit 1;
+fi
+
+mkdir -p "$Temp/home/.zshrc.d" "$Temp/alpha" "$Temp/beta"
+Listing=$(HOME="$Temp/home" zsh -f -c '
+   source "$1"
+   source "$2"
+   tag beta "$3"
+   tag alpha "$4"
+   tag
+' zsh-tags "$Utils" "$Tags" "$Temp/beta" "$Temp/alpha")
+TagFile="$Temp/home/.zshrc.d/a0-tags.zsh"
+[[ $(wc -l < "$TagFile") -eq 2 ]]
+[[ $(sed -n '1p' "$TagFile") == "tag -s alpha $Temp/alpha" ]]
+[[ $(sed -n '2p' "$TagFile") == "tag -s beta $Temp/beta" ]]
+[[ $Listing == $'alpha  '*$'\nbeta   '* ]] || {
+   printf 'Unexpected tag listing:\n%s\n' "$Listing" >&2; exit 1;
+}
+
+echo 'Zsh alignment, tags and bracketed-paste smoke test: PASS'
