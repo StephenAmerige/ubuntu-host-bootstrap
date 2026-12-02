@@ -19,6 +19,7 @@ Options:
    -h, --help           Show this help
 
 Configuration:
+   _SessionQOS=<name>           Request a site-specific Slurm QoS (optional)
    _SessionDisableGlobalRcs=no   Use normal interactive Zsh startup (default)
    _SessionDisableGlobalRcs=yes  Skip subsequent global Zsh startup files
    Set in ~/.zshrc.d/ff-user.zsh only when needed.
@@ -187,6 +188,12 @@ EOF
    if [[ -n $_SessionPartition ]]; then
       SRunOptions+=(
          "--partition=$_SessionPartition"
+      )
+   fi
+
+   if [[ -n ${_SessionQOS:-} ]]; then
+      SRunOptions+=(
+         "--qos=$_SessionQOS"
       )
    fi
 

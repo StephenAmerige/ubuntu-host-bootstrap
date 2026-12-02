@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Verify Zsh text alignment, sorted directory tags, and bracketed paste.
+# Verify Zsh text alignment, sorted directory tags, bracketed paste, and Slurm sessions.
 set -euo pipefail
 
 RepoRoot=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
@@ -122,6 +122,7 @@ PATH="$Temp/bin:$PATH" SESSION_CAPTURE="$Temp/session-args" zsh -f -c '
    typeset -g _SessionPartition=development
    typeset -g _SessionShell=$(whence -p zsh)
    export ZSH_TIMER=parent
+   unset _SessionQOS
    for Setting in unset no empty yes; do
       case $Setting in
       unset) unset _SessionDisableGlobalRcs;;
@@ -141,6 +142,50 @@ PATH="$Temp/bin:$PATH" SESSION_CAPTURE="$Temp/session-args" zsh -f -c '
       fi
       [[ $ZSH_TIMER == parent ]] || exit 1
    done
+   # QoS is optional, independent of partition and global startup settings.
+   _SessionDisableGlobalRcs=no
+   for QosSetting in unset empty short custom_qos; do
+      case $QosSetting in
+      unset) unset _SessionQOS;;
+      empty) _SessionQOS="";;
+      *) _SessionQOS=$QosSetting;;
+      esac
+      for PartitionSetting in development empty; do
+         case $PartitionSetting in
+         empty) _SessionPartition="";;
+         *) _SessionPartition=$PartitionSetting;;
+         esac
+         :session s -t 1 >/dev/null || exit 1
+         local -a Expected=(
+            --pty --account=test_project --nodes=1 --ntasks=1
+            --cpus-per-task=2 --mem=4G --time=01:00:00
+         )
+         [[ $PartitionSetting == development ]] && Expected+=(--partition=development)
+         case $QosSetting in
+         unset|empty) ;;
+         *) Expected+=("--qos=$QosSetting");;
+         esac
+         Expected+=(env ZSH_TIMER=slurm "$_SessionShell" -i)
+         if [[ $(<"$SESSION_CAPTURE") != "$(print -rl -- "${Expected[@]}")" ]]; then
+            print -u2 -- "Unexpected srun arguments for QoS=$QosSetting partition=$PartitionSetting"
+            exit 1
+         fi
+         [[ $ZSH_TIMER == parent ]] || exit 1
+      done
+   done
+
+   # Hazel-style CPU request; also verify compatibility with restricted startup.
+   _SessionPartition=compute_partners
+   _SessionQOS=short
+   _SessionDisableGlobalRcs=yes
+   :session s -t 1 >/dev/null || exit 1
+   Expected=(
+      --pty --account=test_project --nodes=1 --ntasks=1
+      --cpus-per-task=2 --mem=4G --time=01:00:00
+      --partition=compute_partners --qos=short env ZSH_TIMER=slurm "$_SessionShell" -i -d
+   )
+   [[ $(<"$SESSION_CAPTURE") == "$(print -rl -- "${Expected[@]}")" ]] || exit 1
+
    rm -f -- "$SESSION_CAPTURE"
    _SessionDisableGlobalRcs=invalid
    :session xs >/dev/null 2>&1

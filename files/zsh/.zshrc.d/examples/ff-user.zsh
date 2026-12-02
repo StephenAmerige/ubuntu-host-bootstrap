@@ -34,6 +34,10 @@ pgap on &>/dev/null
 #
 # _SessionPartition optionally selects the Slurm partition.
 #
+# _SessionQOS optionally selects the Slurm Quality of Service (QoS).
+# Leave unset or empty to use the site's default; some sites require
+# an explicit interactive QoS and a compatible partition.
+#
 # _SessionDisableGlobalRcs defaults to no (normal interactive Zsh startup).
 # Set to yes only on systems with incompatible global Zsh startup files.
 # This skips subsequent global RC files, not personal startup files, and
@@ -52,6 +56,12 @@ pgap on &>/dev/null
 #    typeset -g _SessionPartition=development
 #    typeset -g _SessionShell=/usr/bin/zsh
 #    typeset -g _SessionDisableGlobalRcs=no
+#
+# On Hazel, interactive CPU jobs require this partition/QoS pair
+# (with the appropriate account and shell settings above):
+#
+#    typeset -g _SessionPartition=compute_partners
+#    typeset -g _SessionQOS=short
 #
 ########################################################################
 
