@@ -107,6 +107,9 @@ function :help:zsh
    :help-wrap-indent 6 \
       "Explain persistent named-directory tags and how they are created," \
       "listed, used, changed, and removed."
+   :help-command "help nocom"
+   :help-wrap-indent 6 \
+      "Explain filtering blank and comment-only lines from files or stdin."
    print
 
    print -P -- "%BConfiguration layout%b"
@@ -649,6 +652,9 @@ function :help:zsh
    :help-command "help ztag"
    :help-wrap-indent 6 \
       "Learn annotated Git semantic-version tagging on main."
+   :help-command "help nocom"
+   :help-wrap-indent 6 \
+      "Learn how to view source and configuration files without comment-only lines."
    print
 
    :help-command "help -l"
