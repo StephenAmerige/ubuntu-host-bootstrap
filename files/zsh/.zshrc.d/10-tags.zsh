@@ -1,3 +1,29 @@
+# Remove every stored definition of a tag using literal name comparison.
+# Keep the replacement in the same directory for an atomic rename, and
+# preserve the existing file mode (including restrictive user permissions).
+function :Z:remove-persisted-tag
+{
+   local Name=$1
+   local TagFile="$HOME/.zshrc.d/a0-tags.zsh"
+   local Temporary
+
+   [[ -f $TagFile ]] || return 0
+
+   Temporary=$(command mktemp "${TagFile}.XXXXXX") || return 1
+   if ! command env LC_ALL=C Z_TAG_NAME="$Name" awk '
+      !($1 == "tag" && $2 == "-s" && $3 == ENVIRON["Z_TAG_NAME"]) {
+         print
+      }' "$TagFile" > "$Temporary"; then
+      command rm -f -- "$Temporary"
+      return 1
+   fi
+   if ! command chmod --reference="$TagFile" -- "$Temporary" ||
+      ! command mv -f -- "$Temporary" "$TagFile"; then
+      command rm -f -- "$Temporary"
+      return 1
+   fi
+}
+
 # addtag <name> <dir>  - sets tag <name> to <dir> and updates $HOME/.zshrc.d/a0-tags.zsh
 addtag()
 {
@@ -10,9 +36,7 @@ addtag()
    eval export "$1"="$(readlink -f "${2:-.}")"
 
    if $WriteTag; then
-      if [[ -f $HOME/.zshrc.d/a0-tags.zsh ]]; then
-         sed -i "/^tag $1 /d" "$HOME/.zshrc.d/a0-tags.zsh"
-      fi
+      :Z:remove-persisted-tag "$1" || return 1
       echo "tag -s $1 $2" >> "$HOME/.zshrc.d/a0-tags.zsh"
       LC_ALL=C command sort -o "$HOME/.zshrc.d/a0-tags.zsh" -- "$HOME/.zshrc.d/a0-tags.zsh"
    fi
@@ -46,7 +70,7 @@ tag()
 rmtag()
 {
    if [[ -n $1 ]]; then
-      sed -i "/^tag $1 /d" "$HOME/.zshrc.d/a0-tags.zsh"
-      unset $1
+      :Z:remove-persisted-tag "$1" || return 1
+      unset -- "$1"
    fi
 }
