@@ -147,14 +147,14 @@ as `:Z:align` are intentionally not included as public commands.
 whose first non-whitespace characters are a recognized comment prefix.
 It preserves inline comments and the complete text of retained lines.
 
-`zsh
-nocom `/.zshrc
+```zsh
+nocom ~/.zshrc
 nocom script.py | less
 nocom -p script.py
 cat example.js | nocom -t js
 cat settings.ini | nocom --type=ini
 nocom -t none notes.unknown
-`
+```
 
 For named files, `nocom` detects a supported extension or special filename:
 `#` for shell, Python, YAML, TOML, Makefiles, Dockerfiles, `.env`, and
