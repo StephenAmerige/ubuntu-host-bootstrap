@@ -6,11 +6,12 @@ RepoRoot=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd -P)
 Utils="$RepoRoot/files/zsh/.zshrc.d/04-utils.zsh"
 Tags="$RepoRoot/files/zsh/.zshrc.d/10-tags.zsh"
 Zshrc="$RepoRoot/files/zsh/.zshrc"
+Session="$RepoRoot/files/zsh/.zshrc.d/88-session.zsh"
 Temp=$(mktemp -d)
 trap 'rm -rf -- "$Temp"' EXIT
 
 command -v zsh >/dev/null || { echo 'zsh is required' >&2; exit 1; }
-for Source in "$Utils" "$Tags" "$Zshrc"; do
+for Source in "$Utils" "$Tags" "$Zshrc" "$Session"; do
    zsh -n "$Source"
 done
 if grep -Fxq 'unset zle_bracketed_paste' "$Zshrc"; then
@@ -107,4 +108,43 @@ HOME="$Temp/empty-tags-home" zsh -f -c '
 ' zsh-tags "$Tags"
 [[ ! -e "$Temp/empty-tags-home/.zshrc.d/a0-tags.zsh" ]]
 
-echo 'Zsh alignment, tags and bracketed-paste smoke test: PASS'
+# Capture srun arguments without contacting a scheduler.
+mkdir -p "$Temp/bin"
+cat > "$Temp/bin/srun" <<'EOF'
+#!/bin/sh
+printf '%s\n' "$@" > "$SESSION_CAPTURE"
+EOF
+chmod +x "$Temp/bin/srun"
+
+PATH="$Temp/bin:$PATH" SESSION_CAPTURE="$Temp/session-args" zsh -f -c '
+   source "$1"
+   typeset -g _SessionAccount=test_project
+   typeset -g _SessionPartition=development
+   typeset -g _SessionShell=$(whence -p zsh)
+   export ZSH_TIMER=parent
+   for Setting in unset no empty yes; do
+      case $Setting in
+      unset) unset _SessionDisableGlobalRcs;;
+      empty) _SessionDisableGlobalRcs="";;
+      *) _SessionDisableGlobalRcs=$Setting;;
+      esac
+      :session xs >/dev/null || exit 1
+      local -a Expected=(
+         --pty --account=test_project --nodes=1 --ntasks=1
+         --cpus-per-task=1 --mem=2G --time=02:00:00
+         --partition=development env ZSH_TIMER=slurm "$_SessionShell" -i
+      )
+      [[ $Setting == yes ]] && Expected+=(-d)
+      if [[ $(<"$SESSION_CAPTURE") != "$(print -rl -- "${Expected[@]}")" ]]; then
+         print -u2 -- "Unexpected srun arguments for $Setting"
+         exit 1
+      fi
+      [[ $ZSH_TIMER == parent ]] || exit 1
+   done
+   rm -f -- "$SESSION_CAPTURE"
+   _SessionDisableGlobalRcs=invalid
+   :session xs >/dev/null 2>&1
+   [[ $? == 2 && ! -e $SESSION_CAPTURE ]] || exit 1
+' zsh-session "$Session"
+
+echo 'Zsh alignment, tags, bracketed-paste and session smoke test: PASS'
