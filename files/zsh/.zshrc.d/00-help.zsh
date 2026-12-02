@@ -19,8 +19,59 @@
 #
 # Available topics are discovered dynamically from the functions that
 # have been defined.
+# User-facing command names can resolve to canonical topics via a
+# one-step association. A dedicated :help:<command> takes precedence.
 #
 ########################################################################
+
+
+########################################################################
+# _HelpAliases
+#
+# Map user-facing command names to the existing canonical help topics.
+# Canonical :help:<name> functions always take precedence, and mappings
+# are resolved only once (no alias chains). Internal :name: helpers and
+# ZLE callbacks intentionally have no public help aliases.
+########################################################################
+
+typeset -gA _HelpAliases=(
+   # Directory tags.
+   tag          tags
+   addtag       tags
+   rmtag        tags
+
+   # Directory stack and navigation.
+   d            directories
+   push         directories
+   pop          directories
+   r            directories
+
+   # Executable search paths.
+   addpath      path
+   addmanpath   path
+
+   # Python environments.
+   vstart       python
+   vstop        python
+
+   # General shell commands and aliases.
+   help         zsh
+   pgap         zsh
+   plimit       zsh
+   pfrag        zsh
+   timestamp    zsh
+   is           zsh
+   ls           zsh
+   la           zsh
+   ll           zsh
+   lla          zsh
+   lL           zsh
+   lf           zsh
+   h            zsh
+   '..'         zsh
+   more         zsh
+   D            zsh
+)
 
 
 ########################################################################
@@ -151,7 +202,8 @@ function :help-topics
 
 function :help-list
 {
-   local topic
+   local topic name
+   local -a Commands
 
    :help-topics
 
@@ -160,15 +212,27 @@ function :help-list
       return 0
    fi
 
-   print -r -- "Available help topics:"
+   print -r -- "Available help topics (with command aliases):"
    print
 
    for topic in "${reply[@]}"; do
-      print -r -- "   $topic"
+      Commands=()
+      # Sorting associative keys makes the listing deterministic.
+      for name in ${(ok)_HelpAliases}; do
+         [[ ${_HelpAliases[$name]} == $topic ]] || continue
+         # A dedicated help page supersedes a command alias.
+         whence ":help:$name" >/dev/null 2>&1 && continue
+         Commands+=("$name")
+      done
+      if (( ${#Commands} )); then
+         :help-wrap-indent 3 "$topic (${(j:, :)Commands})"
+      else
+         print -r -- "   $topic"
+      fi
    done
 
    print
-   print -r -- 'Use "help <topic>" for more information.'
+   print -r -- 'Use "help <topic>" or "help <command>" for more information.'
 }
 
 
@@ -200,12 +264,13 @@ function :help-usage
       "" \
       "Usage:" \
       "   help <topic>     Show help for a topic" \
-      "   help -l          List all available topics" \
+      "   help <command>   Find the help topic for a command" \
+      "   help -l          List topics and their command aliases" \
       "" \
       "Examples:" \
       "   help zsh" \
       "   help python" \
-      "   help session" \
+      "   help rmtag" \
       "   help prompt" \
       "" \
       "Release updates:" \
@@ -296,6 +361,13 @@ function help
 
    topic=$1
    help_function=":help:$topic"
+
+   # Dedicated topics win; otherwise resolve the name once through the
+   # command-to-topic registry. Do not follow alias chains.
+   if ! whence "$help_function" >/dev/null 2>&1; then
+      local Target=${_HelpAliases[$topic]-}
+      [[ -z $Target ]] || help_function=":help:$Target"
+   fi
 
    if whence "$help_function" >/dev/null 2>&1; then
       :help-page "$help_function"

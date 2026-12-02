@@ -44,7 +44,11 @@ function :help:zsh
 
    :help-command "help -l"
    :help-wrap-indent 6 \
-      "List all currently installed help topics."
+      "List installed help topics with their command-name aliases."
+
+   :help-command "help rmtag"
+   :help-wrap-indent 6 \
+      "Find the directory-tags topic using a command name."
    print
 
    :help-command "help zsh"
@@ -496,6 +500,12 @@ function :help:zsh
       "The %Bpfrag%b utility may also be used independently to shorten a pathname." \
       "When called without an explicit length, it uses %BPATH_LIMIT%b as its" \
       "default maximum pathname length."
+   print
+
+   :help-command "pfrag [pathname [limit]]"
+   :help-wrap-indent 6 \
+      "Shorten a pathname to the specified maximum length. With no pathname," \
+      "use the working directory; with no limit, use PATH_LIMIT (default 80)."
    print
 
    :help-command "plimit"

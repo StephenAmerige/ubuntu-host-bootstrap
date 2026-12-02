@@ -8,6 +8,7 @@ on:
       - 'tests/smoke-zsh-release.sh'
       - 'tests/smoke-ztag.sh'
       - 'tests/smoke-zsh-utils.sh'
+      - 'tests/smoke-zsh-help.sh'
       - '.github/workflows/zsh-release-checks.yml'
 
 permissions:
