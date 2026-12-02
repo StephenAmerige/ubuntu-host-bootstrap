@@ -56,12 +56,7 @@ pgap on &>/dev/null
 #    typeset -g _SessionPartition=development
 #    typeset -g _SessionShell=/usr/bin/zsh
 #    typeset -g _SessionDisableGlobalRcs=no
-#
-# On Hazel, interactive CPU jobs require this partition/QoS pair
-# (with the appropriate account and shell settings above):
-#
-#    typeset -g _SessionPartition=compute_partners
-#    typeset -g _SessionQOS=short
+#    typeset -g _SessionQOS=my_qos
 #
 ########################################################################
 
