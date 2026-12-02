@@ -69,4 +69,42 @@ TagFile="$Temp/home/.zshrc.d/a0-tags.zsh"
    printf 'Unexpected tag listing:\n%s\n' "$Listing" >&2; exit 1;
 }
 
+
+# Existing stored definitions must be replaced when a tag is redefined.
+# A longer, similarly named tag must remain untouched.
+HOME="$Temp/home" zsh -f -c '
+   source "$1"
+   source "$2"
+   tag alpha "$3"
+   tag alphabet "$4"
+' zsh-tags "$Utils" "$Tags" "$Temp/beta" "$Temp/alpha"
+[[ $(wc -l < "$TagFile") -eq 3 ]]
+[[ $(sed -n '1p' "$TagFile") == "tag -s alpha $Temp/beta" ]]
+[[ $(sed -n '2p' "$TagFile") == "tag -s alphabet $Temp/alpha" ]]
+[[ $(sed -n '3p' "$TagFile") == "tag -s beta $Temp/beta" ]]
+
+# Historical versions left duplicate entries behind. Removal must delete
+# every exact record without deleting names that share a prefix.
+printf 'tag -s beta %s\n' "$Temp/alpha" >> "$TagFile"
+HOME="$Temp/home" zsh -f -c '
+   source "$1"
+   source "$2"
+   source "$HOME/.zshrc.d/a0-tags.zsh"
+   [[ -n ${beta-} ]]
+   rmtag beta
+   [[ -z ${beta-} ]]
+   rmtag alpha
+   [[ -z ${alpha-} ]]
+' zsh-tags "$Utils" "$Tags"
+[[ $(wc -l < "$TagFile") -eq 1 ]]
+[[ $(cat "$TagFile") == "tag -s alphabet $Temp/alpha" ]]
+
+# Removing a nonexistent tag should not create a tag file or fail.
+mkdir -p "$Temp/empty-tags-home/.zshrc.d"
+HOME="$Temp/empty-tags-home" zsh -f -c '
+   source "$1"
+   rmtag nonexistent
+' zsh-tags "$Tags"
+[[ ! -e "$Temp/empty-tags-home/.zshrc.d/a0-tags.zsh" ]]
+
 echo 'Zsh alignment, tags and bracketed-paste smoke test: PASS'
