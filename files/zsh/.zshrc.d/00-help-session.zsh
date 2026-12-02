@@ -117,12 +117,14 @@ function :help:session
    :help-wrap-indent 3 \
       "The session service requires %B_SessionAccount%b and" \
       "%B_SessionShell%b. The optional %B_SessionPartition%b selects" \
-      "a Slurm partition. Configure them in a user file such as" \
+      "a Slurm partition, and optional %B_SessionQOS%b selects a Quality of" \
+      "Service (QoS). Configure these in a user file such as" \
       "%B$HOME/.zshrc.d/ff-user.zsh%b."
    print
 
    :help-example "typeset -g _SessionAccount=my_project"
    :help-example "typeset -g _SessionPartition=development"
+   :help-example "typeset -g _SessionQOS=short"
    :help-example "typeset -g _SessionShell=/usr/bin/zsh"
    :help-example "typeset -g _SessionDisableGlobalRcs=no"
    print
@@ -130,7 +132,16 @@ function :help:session
    :help-wrap-indent 3 \
       "%B_SessionAccount%b supplies %B--account%b to srun." \
       "%B_SessionPartition%b, when nonempty, adds %B--partition%b." \
-      "It is a configuration variable, not a session command-line option."
+      "These are configuration variables, not session command-line options."
+   print
+
+   :help-wrap-indent 3 \
+      "%B_SessionQOS%b, when nonempty, adds %B--qos%b. Leave it unset or" \
+      "empty to omit the option and let Slurm use its configured default." \
+      "Some sites require an explicit QoS for interactive jobs; for example," \
+      "Hazel requires %Bshort%b for CPU jobs. Select a QoS and partition" \
+      "appropriate for your account, and observe the site's resource and" \
+      "time limits. Slurm validates the requested QoS."
    print
 
    :help-wrap-indent 3 \
@@ -156,7 +167,7 @@ function :help:session
 
    :help-wrap-indent 3 \
       "Before launching Slurm, %Bsession%b prints the assembled" \
-      "%Bsrun%b command to show the chosen resources and partition."
+      "%Bsrun%b command to show the chosen resources, partition, and QoS."
    print
 
    print -P -- "%BSlurm timer integration%b"
