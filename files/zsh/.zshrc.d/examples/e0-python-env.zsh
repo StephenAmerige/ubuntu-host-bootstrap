@@ -51,6 +51,11 @@
 # mappings to indicate whether an environment associated with the
 # current Git worktree is available.
 #
+# An explicit vstart inside a Git worktree remembers the chosen environment
+# for automatic restoration when returning in this shell. vstop forgets
+# only the current worktree (including when inside a subdirectory).
+# This does not write settings to disk or affect other shell sessions.
+#
 # No directories are searched unless they are explicitly listed here.
 #
 ########################################################################

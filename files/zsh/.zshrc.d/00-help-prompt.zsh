@@ -230,7 +230,15 @@ function :help:prompt
 
    :help-command "vstop"
    :help-wrap-indent 6 \
-      "Deactivate an active Python venv or Conda environment."
+      "Deactivate an environment and forget only the current worktree's" \
+      "automatic restoration choice."
+   print
+
+   :help-wrap-indent 3 \
+      "After a successful explicit vstart in a Git worktree, returning" \
+      "to that worktree or any subdirectory restores the selected environment" \
+      "automatically. This applies only to previously registered worktrees" \
+      "in the current shell, not to every directory with a matching venv."
    print
 
    print -P -- "%BEnvironment discovery%b"
@@ -405,8 +413,8 @@ function :help:prompt
 
    :help-example "vstop"
    :help-wrap-indent 6 \
-      "Deactivate the environment. Brown %Bvenv%b reappears if the matching" \
-      "environment remains available."
+      "Deactivate the environment and forget only this Git worktree's saved" \
+      "selection. Brown %Bvenv%b reappears if one is available."
    print
 
    :help-example "timer slurm"

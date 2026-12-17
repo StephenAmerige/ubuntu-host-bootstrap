@@ -141,6 +141,39 @@ and their applicable command aliases. When adding an alias, ensure its
 destination has an existing canonical help function. Internal helpers such
 as `:Z:align` are intentionally not included as public commands.
 
+## Restoring explicitly selected Python environments by worktree
+
+Running `vstart` in a Git worktree now **remembers that successful explicit
+selection** for the current shell. Returning to the same worktree, or any of
+its subdirectories, using `cd`, `push`, `pop`, or `r` automatically
+restores the exact chosen Python venv or Conda environment.
+
+```zsh
+cd ~/projects/project-a
+vstart
+cd ~/projects/project-b
+vstart --conda
+cd ~/projects/project-a    # restores project-a's environment
+```
+
+This is **not** unconditional activation based on directory names. Only Git
+worktrees that had a successful explicit `vstart` are registered. Other
+worktrees and directories outside Git retain the existing activation
+behavior. Distinct Git worktrees, including nested repositories and
+submodules, are keyed by canonical root paths rather than basenames.
+An environment already active is not reactivated.
+
+Running `vstop` in a Git worktree (even from a subdirectory) deactivates
+the current environment and clears **only that worktree's** remembered
+selection. The other worktrees' associations remain intact. A subsequent
+successful `vstart` registers the current worktree again.
+
+Selections are **session-local**, not saved in configuration or transferred
+between terminals. If a recorded activation script or Conda directory is
+missing, restoration is skipped without first deactivating the currently
+active environment. Actual activation failures are reported; the previous
+environment might not be recoverable if activation partially failed.
+
 ## Viewing files without comment-only lines
 
 `nocom` provides a **viewing-only** filter that removes blank lines and lines
