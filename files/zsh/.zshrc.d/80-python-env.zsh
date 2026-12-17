@@ -31,6 +31,10 @@
 # deactivates any active venv or Conda environment before activating the
 # selected environment.
 #
+# Successful vstart selections inside Git worktrees are remembered in this
+# shell only.  A chpwd hook restores them on returning to the worktree;
+# vstop forgets the current worktree selection.
+#
 # Prompt presentation is handled independently by 90-prompt.zsh.
 #
 ########################################################################
@@ -381,6 +385,112 @@ function :python-env:activate
 
 
 ########################################################################
+# Remember explicit selections by canonical Git worktree root.
+# Store actual activation paths, not repo or environment basenames.
+########################################################################
+
+typeset -gA __PythonEnvWorktreeType
+typeset -gA __PythonEnvWorktreeTarget
+typeset -gi __PythonEnvRestoring=0
+
+function :python-env:git-top
+{
+   local top
+   REPLY=
+
+   whence -p git >/dev/null 2>&1 || return 1
+   top=$(command git -C "$PWD" rev-parse --show-toplevel 2>/dev/null) || return 1
+   [[ -d $top ]] || return 1
+   REPLY=${top:A}
+}
+
+########################################################################
+# :python-env:remember <type> <target>
+#
+# Record a successful *explicit* vstart within the current Git worktree.
+########################################################################
+
+function :python-env:remember
+{
+   local type=$1 target=$2 worktree
+   :python-env:git-top || return 0
+   worktree=$REPLY
+   __PythonEnvWorktreeType[$worktree]=$type
+   __PythonEnvWorktreeTarget[$worktree]=${target:A}
+}
+
+########################################################################
+# :python-env:activate-selected <type> <target>
+#
+# Used by vstart, not the automatic directory hook.
+########################################################################
+
+function :python-env:activate-selected
+{
+   local type=$1 target=$2
+   :python-env:activate "$type" "$target" || return $?
+   :python-env:remember "$type" "$target"
+}
+
+########################################################################
+# :python-env:is-active <type> <target>
+#
+# Compare canonical paths, not environment names, to avoid collisions.
+########################################################################
+
+function :python-env:is-active
+{
+   local type=$1 target=$2
+   case $type in
+   venv)
+      [[ -n ${VIRTUAL_ENV-} && ${VIRTUAL_ENV:A} == ${target:h:h} ]]
+      ;;
+   conda)
+      [[ -z ${VIRTUAL_ENV-} && -n ${CONDA_PREFIX-} ]] &&
+         [[ ${CONDA_PREFIX:A} == ${target:A} ]]
+      ;;
+   *) return 1 ;;
+   esac
+}
+
+########################################################################
+# :python-env:chpwd
+#
+# Restore only previously registered worktrees.  Unregistered paths
+# retain existing behavior, and missing targets do not deactivate the
+# currently active environment.  Guard nested directory hooks.
+########################################################################
+
+function :python-env:chpwd
+{
+   local root type target
+   (( __PythonEnvRestoring )) && return 0
+   # Do not even probe Git until a workspace was explicitly registered.
+   (( ${#__PythonEnvWorktreeType} )) || return 0
+   :python-env:git-top || return 0
+   root=$REPLY
+
+   type=${__PythonEnvWorktreeType[$root]-}
+   target=${__PythonEnvWorktreeTarget[$root]-}
+   [[ -n $type && -n $target ]] || return 0
+
+   case $type in
+   venv)  [[ -f $target ]] || return 0 ;;
+   conda) [[ -d $target/conda-meta ]] || return 0 ;;
+   *) return 0 ;;
+   esac
+
+   :python-env:is-active "$type" "$target" && return 0
+
+   __PythonEnvRestoring=1
+   if ! :python-env:activate "$type" "$target"; then
+      print -u2 -- "Could not restore $type environment for $root"
+   fi
+   __PythonEnvRestoring=0
+   return 0
+}
+
+########################################################################
 # vstart [-c|--conda|-v|--venv] [name]
 #
 # Without an argument:
@@ -439,7 +549,7 @@ function vstart
    case $type in
    conda)
       if :conda:find "$name"; then
-         :python-env:activate conda "$REPLY"
+         :python-env:activate-selected conda "$REPLY"
       else
          print -u2 -- "Conda environment not found: $name"
          return 1
@@ -448,7 +558,7 @@ function vstart
 
    venv)
       if :venv:find "$name"; then
-         :python-env:activate venv "$REPLY"
+         :python-env:activate-selected venv "$REPLY"
       else
          print -u2 -- "Python venv not found: $name"
          return 1
@@ -461,7 +571,7 @@ function vstart
 
       case $return_status in
       0)
-         :python-env:activate "$__PythonEnvType" "$REPLY"
+         :python-env:activate-selected "$__PythonEnvType" "$REPLY"
          ;;
 
       1)
@@ -485,14 +595,32 @@ function vstart
 ########################################################################
 # vstop
 #
-# Deactivate the currently active Python venv or Conda environment.
-#
-# No prompt manipulation is performed here.  On the next prompt,
-# 90-prompt.zsh examines the resulting environment state and any Python
-# environment associated with the current Git worktree.
+# Deactivate the active environment and forget any remembered selection
+# for the current Git worktree. Other worktrees remain registered.
+# The prompt continues to inspect the resulting environment state.
 ########################################################################
 
 function vstop
 {
-   :python-env:deactivate
+   local root
+
+   :python-env:deactivate || return $?
+   if :python-env:git-top; then
+      root=$REPLY
+      unset "__PythonEnvWorktreeType[$root]"
+      unset "__PythonEnvWorktreeTarget[$root]"
+   fi
+   return 0
 }
+
+
+########################################################################
+# Install a directory-change hook without replacing other hooks.
+# It fires for cd, pushd, popd, and Zsh directory-stack rotation.
+########################################################################
+
+typeset -ga chpwd_functions
+chpwd_functions=(
+   ${chpwd_functions:#:python-env:chpwd}
+   :python-env:chpwd
+)
